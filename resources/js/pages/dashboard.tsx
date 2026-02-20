@@ -1,0 +1,300 @@
+import { OnboardingBanner } from '@/components/onboarding-banner';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import {
+    Card,
+    CardContent,
+    CardDescription,
+    CardHeader,
+    CardTitle,
+} from '@/components/ui/card';
+import useSharedProps from '@/hooks/use-shared-props';
+import AppLayout from '@/layouts/app-layout';
+import { dashboard } from '@/routes';
+import chat from '@/routes/chat';
+import healthEntries from '@/routes/health-entries';
+import integrations from '@/routes/integrations';
+import mealPlans from '@/routes/meal-plans';
+import { BreadcrumbItem } from '@/types';
+import { Head, Link, usePage } from '@inertiajs/react';
+import {
+    ArrowRight,
+    ChevronRight,
+    Droplets,
+    MessageSquare,
+    Send,
+    Sparkles,
+    TrendingUp,
+    Utensils,
+} from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+
+interface Props {
+    recentConversations: Array<{
+        id: string;
+        title: string;
+        updated_at: string;
+    }>;
+    hasGlucoseData: boolean;
+    hasHealthConditions: boolean;
+    [key: string]: unknown;
+}
+
+const getBreadcrumbs = (t: (key: string) => string): BreadcrumbItem[] => [
+    {
+        title: t('home'),
+        href: dashboard().url,
+    },
+];
+
+export default function Dashboard() {
+    const { t } = useTranslation('common');
+    const breadcrumbs = getBreadcrumbs(t);
+    const { currentUser } = useSharedProps();
+    const { recentConversations } = usePage<Props>().props;
+
+    return (
+        <AppLayout breadcrumbs={breadcrumbs}>
+            <Head title={t('dashboard')} />
+            <div className="flex h-full flex-1 flex-col gap-6 overflow-x-auto p-6">
+                {!currentUser?.is_onboarded && <OnboardingBanner />}
+
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+                    {/* AI Chat Card - Altani */}
+                    <Card className="group relative flex flex-col overflow-hidden transition-all hover:shadow-lg">
+                        <div className="absolute inset-x-0 top-0 h-1 bg-linear-to-r from-emerald-500 via-emerald-400 to-teal-400" />
+                        <CardHeader className="pb-3">
+                            <div className="flex items-center gap-3">
+                                <div className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full ring-2 ring-emerald-100">
+                                    <img
+                                        src="https://pub-plate-assets.acara.app/images/altani-waving-hello-320.webp"
+                                        alt="Altani"
+                                        className="h-full w-full object-cover"
+                                    />
+                                </div>
+                                <div>
+                                    <CardTitle className="text-lg">
+                                        {t('dashboard_cards.chat.title')}
+                                    </CardTitle>
+                                    <Badge
+                                        variant="secondary"
+                                        className="mt-1 bg-emerald-100 text-xs text-emerald-700 hover:bg-emerald-100"
+                                    >
+                                        24/7 Available
+                                    </Badge>
+                                </div>
+                            </div>
+                            <CardDescription className="mt-3 text-sm leading-relaxed">
+                                {t('dashboard_cards.chat.description')}
+                            </CardDescription>
+                        </CardHeader>
+
+                        <CardContent className="flex flex-1 flex-col gap-4">
+                            {/* Quick Actions */}
+                            <div className="grid grid-cols-2 gap-2">
+                                <Link
+                                    href={`${chat.create().url}?mode=ask`}
+                                    className="group/action"
+                                >
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        className="h-auto w-full flex-col items-start justify-start gap-1 p-3 text-left transition-colors group-hover/action:border-emerald-500 group-hover/action:bg-emerald-50"
+                                    >
+                                        <MessageSquare className="h-4 w-4 text-emerald-600" />
+                                        <span className="text-xs font-medium">
+                                            {t(
+                                                'dashboard_cards.chat.quick_actions.ask',
+                                            )}
+                                        </span>
+                                    </Button>
+                                </Link>
+                                <Link
+                                    href={`${chat.create().url}?mode=create-meal-plan`}
+                                    className="group/action"
+                                >
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        className="h-auto w-full flex-col items-start justify-start gap-1 p-3 text-left transition-colors group-hover/action:border-emerald-500 group-hover/action:bg-emerald-50"
+                                    >
+                                        <Utensils className="h-4 w-4 text-emerald-600" />
+                                        <span className="text-xs font-medium">
+                                            {t(
+                                                'dashboard_cards.chat.quick_actions.meal_plan',
+                                            )}
+                                        </span>
+                                    </Button>
+                                </Link>
+                            </div>
+
+                            {/* Main CTA */}
+                            <div className="mt-auto pt-2">
+                                <Link href={chat.create().url}>
+                                    <Button className="w-full gap-2 bg-emerald-600 hover:bg-emerald-500">
+                                        <Sparkles className="h-4 w-4" />
+                                        {t('dashboard_cards.chat.button')}
+                                    </Button>
+                                </Link>
+                            </div>
+                        </CardContent>
+                    </Card>
+
+                    {/* Telegram Integration Card - High Priority */}
+                    <Link href={integrations.edit().url} className="group">
+                        <Card className="relative h-full overflow-hidden transition-all hover:border-blue-500/50 hover:shadow-md">
+                            <div className="absolute inset-0 bg-linear-to-br from-blue-50/50 via-transparent to-transparent opacity-50 dark:from-blue-900/10" />
+                            <CardContent className="relative flex h-full flex-col justify-between p-5">
+                                <div className="flex items-start justify-between">
+                                    <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-100 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400">
+                                        <Send className="h-5 w-5" />
+                                    </div>
+                                    <Badge
+                                        variant="secondary"
+                                        className="bg-blue-100 text-blue-700 hover:bg-blue-100 dark:bg-blue-500/20 dark:text-blue-400"
+                                    >
+                                        Beta
+                                    </Badge>
+                                </div>
+                                <div>
+                                    <h3 className="font-semibold text-blue-950 dark:text-blue-50">
+                                        Instant advice. Just text.
+                                    </h3>
+                                    <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                                        Ask what to eat. Check sugar spikes. Get
+                                        healthy swaps instantly. All from
+                                        Telegram, the chat app you already use.
+                                    </p>
+                                    <div className="mt-4 flex items-center gap-2 text-sm font-medium text-blue-600 dark:text-blue-400">
+                                        Connect your message app
+                                        <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                                    </div>
+                                </div>
+                            </CardContent>
+                        </Card>
+                    </Link>
+
+                    {/* My Menu Card */}
+                    <Link href={mealPlans.index().url} className="group">
+                        <Card className="h-full transition-all hover:border-primary/50 hover:shadow-md">
+                            <CardContent className="flex h-full flex-col justify-between p-5">
+                                <div className="flex items-start justify-between">
+                                    <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-orange-100 dark:bg-orange-900/20">
+                                        <Utensils className="h-5 w-5 text-orange-600 dark:text-orange-400" />
+                                    </div>
+                                    <ChevronRight className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-1" />
+                                </div>
+                                <div>
+                                    <h3 className="font-semibold">
+                                        {t('dashboard_cards.meal_plans.title')}
+                                    </h3>
+                                    <p className="mt-1 text-sm text-muted-foreground">
+                                        {t(
+                                            'dashboard_cards.meal_plans.description',
+                                        )}
+                                    </p>
+                                </div>
+                            </CardContent>
+                        </Card>
+                    </Link>
+
+                    {/* My Trends Card */}
+                    <Link href={healthEntries.insights().url} className="group">
+                        <Card className="h-full transition-all hover:border-primary/50 hover:shadow-md">
+                            <CardContent className="flex h-full flex-col justify-between p-5">
+                                <div className="flex items-start justify-between">
+                                    <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-100 dark:bg-blue-900/20">
+                                        <TrendingUp className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                                    </div>
+                                    <ChevronRight className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-1" />
+                                </div>
+                                <div>
+                                    <h3 className="font-semibold">
+                                        {t(
+                                            'dashboard_cards.health_insights.title',
+                                        )}
+                                    </h3>
+                                    <p className="mt-1 text-sm text-muted-foreground">
+                                        {t(
+                                            'dashboard_cards.health_insights.description',
+                                        )}
+                                    </p>
+                                </div>
+                            </CardContent>
+                        </Card>
+                    </Link>
+
+                    {/* Logbook Card */}
+                    <Link
+                        href={healthEntries.dashboard().url}
+                        className="group"
+                    >
+                        <Card className="h-full transition-all hover:border-primary/50 hover:shadow-md">
+                            <CardContent className="flex h-full flex-col justify-between p-5">
+                                <div className="flex items-start justify-between">
+                                    <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-red-100 dark:bg-red-900/20">
+                                        <Droplets className="h-5 w-5 text-red-600 dark:text-red-400" />
+                                    </div>
+                                    <ChevronRight className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-1" />
+                                </div>
+                                <div>
+                                    <h3 className="font-semibold">
+                                        {t(
+                                            'dashboard_cards.health_entries.title',
+                                        )}
+                                    </h3>
+                                    <p className="mt-1 text-sm text-muted-foreground">
+                                        {t(
+                                            'dashboard_cards.health_entries.description',
+                                        )}
+                                    </p>
+                                </div>
+                            </CardContent>
+                        </Card>
+                    </Link>
+
+                    {/* Recent Conversations Card */}
+                    {recentConversations.length > 0 && (
+                        <Card className="flex flex-col">
+                            <CardHeader className="pb-3">
+                                <CardTitle className="flex items-center gap-2 text-base">
+                                    <MessageSquare className="h-4 w-4 text-primary" />
+                                    Recent Conversations
+                                </CardTitle>
+                            </CardHeader>
+                            <CardContent className="flex-1">
+                                <div className="space-y-2">
+                                    {recentConversations.map((conv) => (
+                                        <Link
+                                            key={conv.id}
+                                            href={chat.create(conv.id).url}
+                                            className="group flex items-center justify-between rounded-md px-2 py-2 text-sm transition-colors hover:bg-muted"
+                                        >
+                                            <span className="truncate text-muted-foreground group-hover:text-foreground">
+                                                {conv.title}
+                                            </span>
+                                            <span className="ml-2 shrink-0 text-xs text-muted-foreground">
+                                                {conv.updated_at}
+                                            </span>
+                                        </Link>
+                                    ))}
+                                </div>
+                                <div className="mt-4 border-t pt-3">
+                                    <Link href={chat.create().url}>
+                                        <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            className="w-full text-xs"
+                                        >
+                                            View All Conversations
+                                        </Button>
+                                    </Link>
+                                </div>
+                            </CardContent>
+                        </Card>
+                    )}
+                </div>
+            </div>
+        </AppLayout>
+    );
+}

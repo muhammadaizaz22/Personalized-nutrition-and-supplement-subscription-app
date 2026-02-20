@@ -1,0 +1,196 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Http\Controllers as Web;
+use App\Http\Middleware\DisableResponseBuffering;
+use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
+
+Route::get('/', Web\HomeController::class)->name('home');
+Route::view('/privacy-policy', 'privacy-policy')->name('privacy');
+Route::view('/terms-of-service', 'terms-of-service')->name('terms');
+Route::view('/about', 'about')->name('about');
+Route::view('/support', 'support')->name('support');
+Route::view('/install-app', 'install-app')->name('install-app');
+Route::view('/diabetes-log-book', 'diabetes-log-book')->name('diabetes-log-book');
+Route::view('/diabetes-log-book-info', 'diabetes-log-book-info')->name('diabetes-log-book-info');
+Route::view('/meal-planner', 'meal-planner')->name('meal-planner');
+Route::view('/10-day-meal-plan', '10-day-meal-plan')->name('10-day-meal-plan');
+
+// Tools...
+Route::livewire('/tools', 'pages::tools-index')->name('tools.index');
+Route::livewire('/tools/spike-calculator', 'pages::spike-calculator')->name('spike-calculator');
+Route::livewire('/tools/snap-to-track', 'pages::snap-to-track')->name('snap-to-track');
+Route::livewire('/tools/usda-daily-servings-calculator', 'pages::usda-daily-servings-calculator')->name('usda-servings-calculator');
+Route::livewire('/tools/telegram-health-logging', 'pages::telegram-health-logging')->name('telegram-health-logging');
+
+// Redirects for old tool URLs (SEO)...
+Route::redirect('/spike-calculator', '/tools/spike-calculator', 301);
+Route::redirect('/snap-to-track', '/tools/snap-to-track', 301);
+
+Route::get('/food', [Web\PublicFoodController::class, 'index'])->name('food.index');
+Route::get('/food/category/{category}', [Web\PublicFoodController::class, 'category'])->name('food.category');
+Route::get('/food/{slug}', [Web\PublicFoodController::class, 'show'])->name('food.show');
+
+Route::post('/profile/timezone', [Web\UserTimezoneController::class, 'update'])->name('profile.timezone.update');
+
+Route::view('/ai-nutritionist', 'ai-nutritionist')->name('ai-nutritionist');
+Route::view('/ai-health-coach', 'ai-health-coach')->name('ai-health-coach');
+Route::view('/ai-personal-trainer', 'ai-personal-trainer')->name('ai-personal-trainer');
+Route::view('/meet-altani', 'meet-altani')->name('meet-altani');
+Route::view('/for-dietitians', 'for-dietitians')->name('for-dietitians');
+
+Route::middleware(['auth', 'verified'])->group(function (): void {
+    Route::get('dashboard', [Web\DashboardController::class, 'show'])->name('dashboard');
+
+    Route::get('/chat/create/{conversationId?}', [Web\ChatController::class, 'create'])
+        ->name('chat.create');
+    Route::post('chat/stream', [Web\ChatController::class, 'stream'])
+        ->middleware(DisableResponseBuffering::class)
+        ->name('chat.stream');
+
+    Route::post('meal-plans', Web\StoreMealPlanController::class)->name('meal-plans.store');
+    Route::get('meal-plans', Web\ShowMealPlansController::class)->name('meal-plans.index');
+    Route::get('meal-plans/{mealPlan}/print', Web\PrintMealPlanController::class)->name('meal-plans.print');
+    Route::post('meal-plans/{mealPlan}/generate-day', Web\GenerateMealDayController::class)->name('meal-plans.generate-day');
+    Route::post('meal-plans/{mealPlan}/regenerate-day', Web\RegenerateMealPlanDayController::class)->name('meal-plans.regenerate-day');
+    Route::post('meal-plans/regenerate', [Web\RegenerateMealPlanController::class, 'store'])->name('meal-plans.regenerate');
+
+    // Grocery List...
+    Route::get('meal-plans/{mealPlan}/grocery-list', [Web\GroceryListController::class, 'show'])->name('meal-plans.grocery-list.show');
+    Route::post('meal-plans/{mealPlan}/grocery-list', [Web\GroceryListController::class, 'store'])->name('meal-plans.grocery-list.store');
+    Route::get('meal-plans/{mealPlan}/grocery-list/print', Web\PrintGroceryListController::class)->name('meal-plans.grocery-list.print');
+    Route::patch('grocery-items/{groceryItem}/toggle', [Web\GroceryListController::class, 'toggleItem'])->name('grocery-items.toggle');
+
+    Route::get('health-entries', Web\HealthEntry\ListHealthEntryController::class)->name('health-entries.index');
+    Route::get('health-entries/tracking', Web\HealthEntry\DashboardHealthEntryController::class)->name('health-entries.dashboard');
+    Route::get('health-entries/insights', Web\HealthEntry\InsightsHealthEntryController::class)->name('health-entries.insights');
+    Route::post('health-entries', Web\HealthEntry\StoreHealthEntryController::class)->name('health-entries.store');
+    Route::put('health-entries/{healthEntry}', Web\HealthEntry\UpdateHealthEntryController::class)->name('health-entries.update');
+    Route::delete('health-entries/{healthEntry}', Web\HealthEntry\DestroyHealthEntryController::class)->name('health-entries.destroy');
+});
+
+Route::middleware(['auth', 'verified'])->prefix('onboarding')->name('onboarding.')->group(function (): void {
+    Route::get('/', fn () => to_route('onboarding.biometrics.show'));
+
+    Route::get('/biometrics', [Web\OnboardingController::class, 'showBiometrics'])->name('biometrics.show');
+    Route::post('/biometrics', [Web\OnboardingController::class, 'storeBiometrics'])->name('biometrics.store');
+
+    Route::get('/identity', [Web\OnboardingController::class, 'showIdentity'])->name('identity.show');
+    Route::post('/identity', [Web\OnboardingController::class, 'storeIdentity'])->name('identity.store');
+
+    Route::get('/completion', [Web\OnboardingController::class, 'showCompletion'])->name('completion.show');
+});
+
+Route::middleware('auth')->group(function (): void {
+    // User...
+    Route::delete('user', [Web\UserController::class, 'destroy'])->name('user.destroy');
+
+    // Profile Settings...
+    Route::get('profile/dietary-preferences', [Web\ProfileController::class, 'showDietaryPreferences'])->name('profile.dietary-preferences.show');
+    Route::post('profile/dietary-preferences', [Web\ProfileController::class, 'storeDietaryPreferences'])->name('profile.dietary-preferences.store');
+
+    Route::get('profile/health-conditions', [Web\ProfileController::class, 'showHealthConditions'])->name('profile.health-conditions.show');
+    Route::post('profile/health-conditions', [Web\ProfileController::class, 'storeHealthConditions'])->name('profile.health-conditions.store');
+
+    Route::get('profile/medications', [Web\ProfileController::class, 'showMedications'])->name('profile.medications.show');
+    Route::post('profile/medications', [Web\ProfileController::class, 'storeMedications'])->name('profile.medications.store');
+
+    // User Profile...
+    Route::redirect('settings', '/settings/profile');
+    Route::get('settings/profile', [Web\UserProfileController::class, 'edit'])->name('user-profile.edit');
+    Route::patch('settings/profile', [Web\UserProfileController::class, 'update'])->name('user-profile.update');
+
+    // User Notifications...
+    Route::get('settings/notifications', [Web\UserNotificationsController::class, 'edit'])->name('user-notifications.edit');
+    Route::patch('settings/notifications', [Web\UserNotificationsController::class, 'update'])->name('user-notifications.update');
+
+    // Billing History...
+    Route::get('settings/billing', [Web\BillingHistoryController::class, 'index'])->name('billing.index');
+
+    // User Password...
+    Route::get('settings/password', [Web\UserPasswordController::class, 'edit'])->name('password.edit');
+    Route::put('settings/password', [Web\UserPasswordController::class, 'update'])
+        ->middleware('throttle:6,1')
+        ->name('password.update');
+
+    // Appearance...
+    Route::get('settings/appearance', fn () => Inertia::render('appearance/update'))->name('appearance.edit');
+
+    // Integrations...
+    Route::get('settings/integrations', [Web\IntegrationsController::class, 'edit'])->name('integrations.edit');
+    Route::post('settings/integrations/telegram/token', [Web\IntegrationsController::class, 'generateTelegramToken'])->name('integrations.telegram.token');
+    Route::delete('settings/integrations/telegram', [Web\IntegrationsController::class, 'disconnectTelegram'])->name('integrations.telegram.destroy');
+
+    // User Two-Factor Authentication...
+    Route::get('settings/two-factor', [Web\UserTwoFactorAuthenticationController::class, 'show'])
+        ->name('two-factor.show');
+
+    // User Subscription Management...
+    Route::get('/checkout/subscription', Web\Checkout\CashierShowSubscriptionController::class)
+        ->name('checkout.subscription');
+    Route::post('/checkout/subscription', Web\Checkout\CashierSubscriptionController::class)
+        ->name('checkout.subscription.store');
+
+    Route::get('/checkout/success', Web\Checkout\CashierShowSubscriptionController::class)
+        ->name('checkout.success');
+    Route::get('/checkout/cancel', Web\Checkout\CashierShowSubscriptionController::class)
+        ->name('checkout.cancel');
+
+    Route::get('/billing-portal', function (Illuminate\Http\Request $request) {
+        $user = $request->user();
+
+        abort_if($user === null, 401);
+
+        return $user->redirectToBillingPortal(route('checkout.subscription'));
+    })->name('billing.portal');
+});
+
+Route::middleware('guest')->group(function (): void {
+    // User...
+    Route::get('register', [Web\UserController::class, 'create'])
+        ->name('register');
+    Route::post('register', [Web\UserController::class, 'store'])
+        ->name('register.store');
+
+    // User Password...
+    Route::get('reset-password/{token}', [Web\UserPasswordController::class, 'create'])
+        ->name('password.reset');
+    Route::post('reset-password', [Web\UserPasswordController::class, 'store'])
+        ->name('password.store');
+
+    // User Email Reset Notification...
+    Route::get('forgot-password', [Web\UserEmailResetNotification::class, 'create'])
+        ->name('password.request');
+    Route::post('forgot-password', [Web\UserEmailResetNotification::class, 'store'])
+        ->name('password.email');
+
+    // Session...
+    Route::get('login', [Web\Auth\SessionController::class, 'create'])
+        ->name('login');
+    Route::post('login', [Web\Auth\SessionController::class, 'store'])
+        ->name('login.store');
+
+    // Socialite Authentication...
+    Route::get('/auth/google/redirect', [Web\Auth\SocialiteController::class, 'redirect'])->name('auth.google.redirect');
+    Route::get('/auth/google/callback', [Web\Auth\SocialiteController::class, 'callback'])->name('auth.google.callback');
+});
+
+Route::middleware('auth')->group(function (): void {
+    // User Email Verification...
+    Route::get('verify-email', [Web\UserEmailVerificationNotificationController::class, 'create'])
+        ->name('verification.notice');
+    Route::post('email/verification-notification', [Web\UserEmailVerificationNotificationController::class, 'store'])
+        ->middleware('throttle:6,1')
+        ->name('verification.send');
+
+    // User Email Verification...
+    Route::get('verify-email/{id}/{hash}', [Web\UserEmailVerification::class, 'update'])
+        ->middleware(['signed:relative', 'throttle:6,1'])
+        ->name('verification.verify');
+
+    // Session...
+    Route::post('logout', [Web\Auth\SessionController::class, 'destroy'])
+        ->name('logout');
+});
